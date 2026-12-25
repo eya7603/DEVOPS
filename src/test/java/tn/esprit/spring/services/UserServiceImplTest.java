@@ -1,10 +1,55 @@
 package tn.esprit.spring.services;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
-import org.junit.jupiter.api.MethodOrderer.OrderAnnotation;
-import org.junit.jupiter.api.TestMethodOrder;
-import org.springframework.boot.test.context.SpringBootTest;
+import java.util.Collections;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import tn.esprit.spring.control.UserRestControl;
+import tn.esprit.spring.entities.User;
+import tn.esprit.spring.repository.UserRepository;
 
-@SpringBootTest
-@TestMethodOrder(OrderAnnotation.class)
-class UserServiceImplTest {}
+@ExtendWith(MockitoExtension.class)
+class UserServiceImplTest {
+
+    @Mock UserRepository repository;
+    @InjectMocks UserServiceImpl service;
+
+    @Test
+    void crud() {
+        User user = mock(User.class);
+        when(repository.findAll()).thenReturn(Collections.singletonList(user));
+        when(repository.save(user)).thenReturn(user);
+        when(repository.findById(1L)).thenReturn(Optional.of(user));
+
+        assertEquals(1, service.retrieveAllUsers().size());
+        assertSame(user, service.addUser(user));
+        assertSame(user, service.updateUser(user));
+        assertSame(user, service.retrieveUser("1"));
+        service.deleteUser("1");
+        verify(repository).deleteById(1L);
+    }
+
+    @Test
+    void controller() {
+        IUserService mockService = mock(IUserService.class);
+        UserRestControl control = new UserRestControl();
+        org.springframework.test.util.ReflectionTestUtils.setField(control, "userService", mockService);
+        User user = mock(User.class);
+        when(mockService.addUser(user)).thenReturn(user);
+        when(mockService.updateUser(user)).thenReturn(user);
+        when(mockService.retrieveUser("1")).thenReturn(user);
+
+        assertTrue(control.retrieveAllUsers().isEmpty());
+        assertSame(user, control.addUser(user));
+        assertSame(user, control.updateUser(user));
+        assertSame(user, control.retrieveUser("1"));
+        control.removeUser("1");
+        verify(mockService).deleteUser("1");
+    }
+}
