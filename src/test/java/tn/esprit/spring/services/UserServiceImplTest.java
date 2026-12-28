@@ -36,18 +36,24 @@ class UserServiceImplTest {
     }
 
     @Test
-    void controller() {
+void controller() {
         IUserService mockService = mock(IUserService.class);
-        UserRestControl control = new UserRestControl();
-        org.springframework.test.util.ReflectionTestUtils.setField(control, "userService", mockService);
+        UserRestControl control = new UserRestControl(mockService);
         User user = mock(User.class);
-        when(mockService.addUser(user)).thenReturn(user);
-        when(mockService.updateUser(user)).thenReturn(user);
+        when(mockService.addUser(any(User.class))).thenReturn(user);
+        when(mockService.updateUser(any(User.class))).thenReturn(user);
         when(mockService.retrieveUser("1")).thenReturn(user);
 
+        tn.esprit.spring.dto.UserDto dto = new tn.esprit.spring.dto.UserDto();
+        dto.setId(1L);
+        dto.setFirstName("A");
+        dto.setLastName("B");
+        dto.setDateNaissance(new java.util.Date());
+        dto.setRole(tn.esprit.spring.entities.Role.INGENIEUR);
+
         assertTrue(control.retrieveAllUsers().isEmpty());
-        assertSame(user, control.addUser(user));
-        assertSame(user, control.updateUser(user));
+        assertSame(user, control.addUser(dto));
+        assertSame(user, control.updateUser(dto));
         assertSame(user, control.retrieveUser("1"));
         control.removeUser("1");
         verify(mockService).deleteUser("1");
